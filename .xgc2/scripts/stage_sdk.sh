@@ -120,6 +120,11 @@ mkdir -p \
 
 cp -a "${stage_dir}/opt" "${pkg_root}/"
 install -m 0644 "${repo_root}/acados.lock" "${pkg_root}${prefix}/acados.lock"
+# Prebuilt native SDKs may omit build metadata. Carry only an explicit
+# target recorded by the native build across the independent staging step.
+if [[ -f "${stage_dir}${prefix}/acados.lock" ]]; then
+  sed -n '/^BLASFEO_TARGET_OVERRIDE=/p' "${stage_dir}${prefix}/acados.lock" >> "${pkg_root}${prefix}/acados.lock"
+fi
 package_version="$(sed -n 's/^version:[[:space:]]*//p' "${repo_root}/.xgc2/product.yml" | head -n 1)"
 test -n "${package_version}"
 printf 'XGC2_PACKAGE_VERSION=%s\n' "${package_version}" >> "${pkg_root}${prefix}/acados.lock"

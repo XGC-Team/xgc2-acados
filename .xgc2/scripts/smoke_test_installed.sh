@@ -29,6 +29,7 @@ fi
 import casadi as ca
 import deprecated
 import json
+import os
 import pathlib
 import sys
 import tempfile
@@ -55,7 +56,15 @@ assert acados_root in pathlib.Path(sys.modules["acados_template"].__file__).reso
 lock = dict(line.split("=", 1) for line in (acados_root / "acados.lock").read_text().splitlines() if "=" in line)
 assert lock["ACADOS_REF"] == "v0.6.0", lock
 assert lock["ACADOS_SHA"] == "503364817c872d474ab5bed219c26760ac267769", lock
-assert lock["XGC2_PACKAGE_VERSION"] == "0.6.0-1", lock
+assert lock["XGC2_PACKAGE_VERSION"] == "0.6.0-2", lock
+header = acados_root / "include/blasfeo/include/blasfeo_target.h"
+defines = {line.split()[1] for line in header.read_text().splitlines() if line.startswith("#define ")}
+assert "LA_HIGH_PERFORMANCE" in defines, header
+if os.uname().machine in ("aarch64", "arm64"):
+    expected = lock.get("BLASFEO_TARGET_OVERRIDE") or lock["BLASFEO_TARGET_ARM64"]
+    assert "TARGET_" + expected in defines, (header, expected)
+    if expected == "ARMV8A_ARM_CORTEX_A53":
+        assert "TARGET_NEED_FEATURE_NEONv2" in defines, header
 casadi_path = pathlib.Path(ca.__file__).resolve()
 assert ca.__version__ == lock["CASADI_VERSION"] == "3.7.2", ca.__version__
 python_vendor = (acados_root / "python").resolve()

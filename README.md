@@ -5,7 +5,7 @@ normal Debian package named `xgc2-acados`; it is not a ROS or catkin package.
 
 The shared platform/algorithm baseline is upstream **v0.6.0**, pinned to
 `503364817c872d474ab5bed219c26760ac267769`. The XGC package version is
-`0.6.0-1` (with a distribution suffix). C/C++ libraries, Python templates and
+`0.6.0-2` (with a distribution suffix). C/C++ libraries, Python templates and
 the renderer all come from this locked source and its submodules; algorithms
 must not supply another acados SDK from a historical workspace.
 
@@ -123,7 +123,13 @@ metadata is not the upstream release identity; use the installed `acados.lock`.
 
 ### Native, SDK and runtime staging
 
-`build_acados.sh` builds the locked upstream native solver stack.
+`build_acados.sh` and the native C/C++ tests use BLASFEO's
+`HIGH_PERFORMANCE` implementation. The lock selects `ARMV8A_ARM_CORTEX_A53` on
+arm64 and `X64_AUTOMATIC` on amd64. HPIPM uses its upstream `GENERIC` target.
+Set `BLASFEO_TARGET` or `HPIPM_TARGET` in the build environment to override
+the corresponding target. An explicit BLASFEO target is recorded as
+`BLASFEO_TARGET_OVERRIDE` in the installed SDK lock. The pinned A53 build uses upstream's
+`-march=armv8-a+crc+crypto+simd` ISA flags.
 `stage_sdk.sh NATIVE_INSTALL_ROOT DESTINATION_ROOT` adds the source-owned SDK
 metadata and code-generation environment. `build_deb.sh` composes these entries
 with Debian packaging. `stage_runtime.sh NATIVE_INSTALL_ROOT DESTINATION_ROOT`

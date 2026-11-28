@@ -23,6 +23,7 @@ jobs:
         run: |
           git diff --check HEAD
           ./.xgc2/scripts/check_package_compliance.sh
+          bash .xgc2/scripts/test_native_targets.sh
           python3 .xgc2/scripts/test_lazy_plot_exports.py
   acados-native-c-tests:
     runs-on: ubuntu-latest

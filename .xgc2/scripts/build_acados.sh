@@ -11,30 +11,7 @@ source_dir="${XGC2_ACADOS_SOURCE_CACHE:-${repo_root}/third_party/acados}"
 build_dir="${XGC2_ACADOS_BUILD_DIR:-${repo_root}/.ci/build/acados}"
 install_prefix="${stage_dir}${prefix}"
 
-read_lock() {
-  local key="$1"
-  local default_value="$2"
-  local value
-  value="$(grep -E "^${key}=" "${repo_root}/acados.lock" | tail -n1 | cut -d= -f2- || true)"
-  if [[ -z "${value}" ]]; then
-    value="${default_value}"
-  fi
-  printf '%s\n' "${value}"
-}
-
-acados_repository="$(read_lock ACADOS_REPOSITORY https://github.com/acados/acados.git)"
-acados_ref="$(read_lock ACADOS_REF main)"
-acados_sha="$(read_lock ACADOS_SHA "")"
-acados_with_qpoases="$(read_lock ACADOS_WITH_QPOASES ON)"
-acados_with_osqp="$(read_lock ACADOS_WITH_OSQP ON)"
-blasfeo_target="$(read_lock BLASFEO_TARGET X64_AUTOMATIC)"
-hpipm_target="$(read_lock HPIPM_TARGET GENERIC)"
-
-if [[ ! "${acados_sha}" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "acados.lock must pin an exact upstream commit SHA" >&2
-  exit 1
-fi
-acados_git_tag="${acados_sha}"
+source "${script_dir}/native_build_config.sh"
 
 export ACADOS_VENDOR_GIT_REPOSITORY="${acados_repository}"
 export ACADOS_VENDOR_GIT_TAG="${acados_git_tag}"
@@ -53,6 +30,7 @@ mkdir -p "${build_dir}" "${install_prefix}"
     -DACADOS_WITH_QPOASES="${acados_with_qpoases}" \
     -DACADOS_WITH_OSQP="${acados_with_osqp}" \
     -DACADOS_UNIT_TESTS=OFF \
+    -DLA=HIGH_PERFORMANCE \
     -DBLASFEO_TARGET="${blasfeo_target}" \
     -DHPIPM_TARGET="${hpipm_target}"
 )
@@ -127,5 +105,10 @@ if exist(py_path, 'dir')
 end
 disp(['xgc2-acados configured at ', acados_root]);
 MATLAB
+
+if [[ -n "${BLASFEO_TARGET:-}" ]]; then
+  install -m 0644 "${repo_root}/acados.lock" "${install_prefix}/acados.lock"
+  printf 'BLASFEO_TARGET_OVERRIDE=%s\n' "${blasfeo_target}" >> "${install_prefix}/acados.lock"
+fi
 
 echo "xgc2-acados staged at ${install_prefix}"
